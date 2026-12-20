@@ -666,7 +666,7 @@ function startCamera(){
     return Promise.resolve(false);
   }
   return navigator.mediaDevices.getUserMedia({
-      video:{ width:{ ideal:1280 }, height:{ ideal:720 }, facingMode:'user' }, audio:false })
+      video:{ width:{ ideal:1920 }, height:{ ideal:1080 }, frameRate:{ ideal:30, max:30 }, facingMode:'user' }, audio:false })
     .then(function(stream){
       video.srcObject = stream;
       return video.play();
@@ -679,12 +679,12 @@ function startCamera(){
         trackerType:poseDetection.TrackerType.BoundingBox,
         enableSmoothing:true,
         minPoseScore:0.15,
-        multiPoseMaxDimension:384
+        multiPoseMaxDimension:512
       });
     })
     .then(function(det){
       detector = det; cameraOn = true;
-      hubStatus.textContent = 'Camera is ON — tracking TWO people! Hold a hand over a game, or tap it. 📷';
+      hubStatus.textContent = 'Camera is ON ' + video.videoWidth + '×' + video.videoHeight + ' — tracking TWO people! Move hand like mouse, hold or flick down to click. 📷';
       hubStatus.className = 'status-line ok';
       detectLoop();
       return true;
