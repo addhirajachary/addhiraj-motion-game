@@ -898,16 +898,16 @@ var FRUITS = [
 var WORDS = ['CHIP','SHIP','RAIN','CAKE','FISH','BOAT','TREE','GOAT','SING','KING','FROG','STAR','MILK'];
 var fruitGame = {
   id:'fruit', star2:300, star3:600,
-  score:0, lives:3, combo:1, bestCombo:1, comboTimer:0, sliced:0, words:0,
+  score:0, scores:[0,0], lives:3, combo:1, bestCombo:1, comboTimer:0, sliced:0, words:0,
   timeLeft:90, elapsed:0, level:1, items:[], halves:[], spawnTimer:0, letterTimer:3,
   word:'', wordIdx:0,
   start: function(){
-    this.score = 0; this.lives = 3; this.combo = 1; this.bestCombo = 1; this.comboTimer = 0;
+    this.score = 0; this.scores = [0,0]; this.lives = 3; this.combo = 1; this.bestCombo = 1; this.comboTimer = 0;
     this.sliced = 0; this.words = 0; this.timeLeft = 90; this.elapsed = 0; this.level = 1;
     this.items = []; this.halves = []; this.spawnTimer = .4; this.letterTimer = 3;
     this.pickWord();
     setCamClass(playMode === 'camera' ? 'cam-full' : null);
-    modeBadge.textContent = playMode === 'camera' ? '📷 Camera — swipe your hands FAST!' : '🖱️ Swipe fast with mouse / finger!';
+    modeBadge.textContent = playMode === 'camera' ? '📷 TWO PLAYERS — Bharat LEFT, Addhiraj RIGHT — swipe hands FAST!' : '🖱️ Swipe fast with mouse / finger!';
     flash('GO! Slice! 🍉');
     this.hud();
   },
@@ -925,7 +925,7 @@ var fruitGame = {
     }
   },
   hud: function(){
-    setHUD(this.score, 'Lives', hearts(this.lives), 'Combo', '×' + Math.max(1, Math.floor(this.combo)),
+    setHUD(this.score, '👨 Bharat', this.scores[0], '🧒 Addhiraj', this.scores[1],
       Math.max(0, Math.ceil(this.timeLeft)) + 's', this.timeLeft / 90);
   },
   spawnItem: function(){
@@ -945,12 +945,12 @@ var fruitGame = {
     this.items.push({ kind:'letter', letter:this.word[this.wordIdx], x:50 + Math.random()*(W-100), y:H+50,
       vx:(Math.random()-.5)*120, vy:-(H*(1.38 + Math.random()*0.3))*boost, r:38, rot:0, vr:(Math.random()-.5)*2, dead:false });
   },
-  sliceItem: function(it){
+  sliceItem: function(it, player){ player = player || 0;
     it.dead = true;
     if(it.kind === 'fruit'){
       SFX.slice();
       var pts = 10 * Math.max(1, Math.floor(this.combo));
-      this.score += pts; this.sliced++;
+      this.score += pts; this.scores[player] += pts; this.sliced++;
       floater(it.x, it.y - 10, '+' + pts, '#fff');
       this.comboTimer = 2.2; this.combo = Math.min(8, this.combo + 1);
       if(this.combo > this.bestCombo){ this.bestCombo = this.combo; }
@@ -960,10 +960,10 @@ var fruitGame = {
       splash(it.x, it.y, it.c, 16);
     } else if(it.kind === 'letter'){
       SFX.letter(); sparkle(it.x, it.y);
-      this.score += 25; floater(it.x, it.y - 10, it.letter + '  +25', '#ffcf3f');
+      this.score += 25; this.scores[player] += 25; floater(it.x, it.y - 10, it.letter + '  +25', '#ffcf3f');
       this.wordIdx++; this.renderWord();
       if(this.wordIdx >= this.word.length){
-        this.words++; this.score += 100;
+        this.words++; this.score += 100; this.scores[player] += 100;
         flash('⭐ ' + this.word + ' ⭐\n+100 BONUS!');
         SFX.word(); sparkle(W/2, H/3);
         this.pickWord();
@@ -976,11 +976,11 @@ var fruitGame = {
     }
     this.hud();
   },
-  trySlice: function(x1,y1,x2,y2,speed){
-    if(speed < 260) return;
+  trySlice: function(x1,y1,x2,y2,speed,player){
+    if(speed < 170) return;
     for(var i=0;i<this.items.length;i++){
       var it = this.items[i];
-      if(!it.dead && segHitsCircle(x1,y1,x2,y2,it.x,it.y,it.r+8)){ this.sliceItem(it); if(state !== 'playing'){ return; } }
+      if(!it.dead && segHitsCircle(x1,y1,x2,y2,it.x,it.y,it.r+20)){ this.sliceItem(it, player); if(state !== 'playing'){ return; } }
     }
   },
   update: function(dt){
@@ -1012,13 +1012,15 @@ var fruitGame = {
     }
     // hand slicing
     if(playMode === 'camera'){
-      for(var h=0; h<2; h++){
-        var hand = hands[h];
-        if(hand.seen){
-          var dx = hand.x-hand.px, dy = hand.y-hand.py, dist = Math.sqrt(dx*dx+dy*dy);
-          hand.trail.push({ x:hand.x, y:hand.y, life:.16 });
-          this.trySlice(hand.px, hand.py, hand.x, hand.y, dt > 0 ? dist/dt : 0);
-          if(state !== 'playing'){ return; }
+      for(var pl=0; pl<2; pl++){
+        for(var h=0; h<2; h++){
+          var hand = players[pl].wrists[h];
+          if(players[pl].seen && hand.seen){
+            var dx = hand.x-hand.px, dy = hand.y-hand.py, dist = Math.sqrt(dx*dx+dy*dy);
+            hand.trail.push({ x:hand.x, y:hand.y, life:.16 });
+            this.trySlice(hand.px, hand.py, hand.x, hand.y, dt > 0 ? dist/dt : 0, pl);
+            if(state !== 'playing'){ return; }
+          }
         }
       }
     }
@@ -1027,7 +1029,7 @@ var fruitGame = {
       var pdx = pointer.x-pointer.px, pdy = pointer.y-pointer.py, pd = Math.sqrt(pdx*pdx+pdy*pdy);
       if(pd > 1){
         pointer.trail.push({ x:pointer.x, y:pointer.y, life:.16 });
-        this.trySlice(pointer.px, pointer.py, pointer.x, pointer.y, dt > 0 ? pd/dt : 0);
+        this.trySlice(pointer.px, pointer.py, pointer.x, pointer.y, dt > 0 ? pd/dt : 0, pointer.x < W/2 ? 0 : 1);
         if(state !== 'playing'){ return; }
       }
     }
@@ -1077,7 +1079,7 @@ var fruitGame = {
       ctx.restore();
     }
     drawParticles();
-    if(playMode === 'camera'){ drawTrail(hands[0].trail, hands[0].color); drawTrail(hands[1].trail, hands[1].color); drawHandCursors(); }
+    if(playMode === 'camera'){ for(var pl2=0;pl2<2;pl2++){ for(var h2=0;h2<2;h2++){ drawTrail(players[pl2].wrists[h2].trail, players[pl2].wrists[h2].color); } } drawPlayerCursors(); }
     drawTrail(pointer.trail, '#19b36b');
   },
   results: function(){
@@ -1545,13 +1547,13 @@ GAMES.pose = poseGame;
 var snowGame = {
   id:'snow', star2:180, star3:320,
   scores:[0,0], hits:[0,0], throws:[0,0], timeLeft:75, elapsed:0, warned:false,
-  targets:[], balls:[], splats:[], flakes:[], cooldown:[0,0],
+  targets:[], balls:[], splats:[], faceSplats:[], flakes:[], cooldown:[0,0],
   lastThrow:[null,null], handTrack:[null,null], drag:null,
   NAMES:['Bharat','Addhiraj'], ICONS:['👨','🧒'], COLORS:['#ff5a3c','#3b6fe0'],
   start: function(){
     this.scores = [0,0]; this.hits = [0,0]; this.throws = [0,0];
     this.timeLeft = 75; this.elapsed = 0; this.warned = false;
-    this.balls = []; this.splats = []; this.cooldown = [0,0];
+    this.balls = []; this.splats = []; this.faceSplats = []; this.cooldown = [0,0];
     this.lastThrow = [null,null]; this.drag = null; this.seenShown = -1;
     this.handTrack = [[this.newHandTrack(), this.newHandTrack()],
                       [this.newHandTrack(), this.newHandTrack()]]; // [player][wrist]
@@ -1599,6 +1601,38 @@ var snowGame = {
     return [ {x:p.x, y:p.headY, r:38*s}, {x:p.x, y:p.headY + 58*s, r:42*s} ];
   },
   speedLabel: function(sp){ return sp < 680 ? 'Slow' : sp < 1020 ? 'Medium' : 'Fast'; },
+  drawSnowball3D: function(x,y,r,player,alpha){
+    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.shadowColor = 'rgba(40,90,160,.45)'; ctx.shadowBlur = r*.55; ctx.shadowOffsetY = r*.18;
+    var g = ctx.createRadialGradient(x-r*.38,y-r*.42,r*.08, x,y,r*1.05);
+    g.addColorStop(0,'#ffffff'); g.addColorStop(.38,'#f4fbff'); g.addColorStop(.72,'#cfe9ff'); g.addColorStop(1,'#8fc3ee');
+    ctx.beginPath();
+    for(var a=0;a<18;a++){ var ang=a/18*Math.PI*2, rr=r*(0.96+0.045*Math.sin(a*2.7+x*.01)); var px=x+Math.cos(ang)*rr, py=y+Math.sin(ang)*rr; if(a===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+    ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+    ctx.shadowBlur=0; ctx.lineWidth=Math.max(3,r*.13); ctx.strokeStyle=this.COLORS[player]; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.95)'; ctx.beginPath(); ctx.ellipse(x-r*.36,y-r*.42,r*.28,r*.16,-.6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(120,175,230,.55)';
+    var dots=[[-.45,.25,.07],[.1,.48,.09],[.48,.12,.06],[-.08,-.05,.05],[.3,-.38,.05]];
+    for(var d=0;d<dots.length;d++){ ctx.beginPath(); ctx.arc(x+dots[d][0]*r,y+dots[d][1]*r,dots[d][2]*r,0,Math.PI*2); ctx.fill(); }
+    ctx.restore();
+  },
+  drawSnowSplat: function(x,y,r,alpha){
+    ctx.save(); ctx.globalAlpha=alpha;
+    for(var i=0;i<14;i++){ var ang=i/14*Math.PI*2, dist=r*(.25+.62*((i*37)%10)/10), br=r*(.22+.22*((i*53)%10)/10);
+      var g=ctx.createRadialGradient(x+Math.cos(ang)*dist-br*.3,y+Math.sin(ang)*dist-br*.3,1,x+Math.cos(ang)*dist,y+Math.sin(ang)*dist,br);
+      g.addColorStop(0,'#ffffff'); g.addColorStop(.65,'#eaf7ff'); g.addColorStop(1,'rgba(165,215,255,.25)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x+Math.cos(ang)*dist,y+Math.sin(ang)*dist,br,0,Math.PI*2); ctx.fill(); }
+    ctx.fillStyle='rgba(255,255,255,.96)'; ctx.beginPath(); ctx.arc(x,y,r*.48,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  },
+  resolveFaceHit: function(ball, victim){
+    var pts=25; this.scores[ball.player]+=pts; this.hits[ball.player]++;
+    if(this.lastThrow[ball.player]) this.lastThrow[ball.player].result='FACE HIT';
+    this.faceSplats.push({player:victim, life:1.6, r:72});
+    SFX.splat(); SFX.giggle(); splash(ball.x,ball.y,'#ffffff',30); splash(ball.x,ball.y,'#bfe3ff',20);
+    floater(ball.x, Math.max(60,ball.y-90), 'FACE SPLAT! +'+pts+' 😂', '#aef2cd');
+    this.hud();
+  },
   throwBall: function(player, sx, sy, vx, vy){
     if(state !== 'playing' || this.cooldown[player] > 0) return false;
     this.cooldown[player] = 0.65;
@@ -1767,6 +1801,7 @@ var snowGame = {
       this.splats[i].life -= dt;
       if(this.splats[i].life <= 0){ this.splats.splice(i,1); }
     }
+    for(i=this.faceSplats.length-1; i>=0; i--){ this.faceSplats[i].life -= dt; if(this.faceSplats[i].life <= 0) this.faceSplats.splice(i,1); }
     // throws in progress
     var now = performance.now();
     if(playMode === 'camera'){
@@ -1796,6 +1831,12 @@ var snowGame = {
       b.trail.push({ x:b.x, y:b.y });
       if(b.trail.length > 16){ b.trail.shift(); }
       var done = false;
+      if(playMode === 'camera'){
+        var victim = 1 - b.player;
+        if(players[victim].seen && players[victim].nose && segHitsCircle(b.px,b.py,b.x,b.y,players[victim].nose.x,players[victim].nose.y,78)){
+          this.resolveFaceHit(b, victim); done = true;
+        }
+      }
       for(var k=0;k<this.targets.length && !done;k++){
         var circles = this.targetCircles(this.targets[k]);
         for(var c=0;c<circles.length;c++){
@@ -2077,12 +2118,7 @@ var snowGame = {
     // splat decals on the snow
     for(i=0;i<this.splats.length;i++){
       var sp = this.splats[i];
-      ctx.save(); ctx.globalAlpha = Math.min(0.9, sp.life);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.ellipse(sp.x, sp.y, sp.r, sp.r*0.55, 0, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(sp.x - sp.r*0.7, sp.y - 3, sp.r*0.4, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(sp.x + sp.r*0.7, sp.y - 2, sp.r*0.35, 0, Math.PI*2); ctx.fill();
-      ctx.restore();
+      this.drawSnowSplat(sp.x, sp.y, sp.r, Math.min(0.95, sp.life));
     }
     // friends first, forts in front of them (they duck behind the forts)
     for(i=0;i<this.targets.length;i++){
@@ -2135,15 +2171,11 @@ var snowGame = {
         ctx.fillStyle = '#ffffff';
         ctx.beginPath(); ctx.arc(b.trail[k].x, b.trail[k].y, 8 + 18*(k/b.trail.length), 0, Math.PI*2); ctx.fill();
       }
-      ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
-      ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.shadowColor = this.COLORS[b.player]; ctx.shadowBlur = 22; ctx.lineWidth = 7; ctx.strokeStyle = this.COLORS[b.player]; ctx.stroke();
-      ctx.fillStyle = 'rgba(160,205,245,0.8)';
-      ctx.beginPath(); ctx.arc(b.x - 10, b.y - 12, 10, 0, Math.PI*2); ctx.fill();
       ctx.restore();
+      this.drawSnowball3D(b.x, b.y, b.r, b.player, 1);
     }
     drawParticles();
+    for(i=0;i<this.faceSplats.length;i++){ var fs=this.faceSplats[i]; if(players[fs.player].seen && players[fs.player].nose){ this.drawSnowSplat(players[fs.player].nose.x, players[fs.player].nose.y, fs.r, Math.min(1, fs.life)); } }
     // snowball waiting in each player's hand + name tag over each person
     if(playMode === 'camera'){
       drawPlayerCursors();
@@ -2176,14 +2208,7 @@ var snowGame = {
           var ready = this.cooldown[i] <= 0;
           var swinging = this.handTrack[i][0].active || this.handTrack[i][1].active;
           var pulse = swinging ? 1.35 : 1 + Math.sin(this.elapsed*5)*0.08;
-          ctx.save();
-          ctx.globalAlpha = ready ? 1 : 0.45;
-          ctx.beginPath(); ctx.arc(best.x, best.y - 48, 34*pulse, 0, Math.PI*2);
-          ctx.fillStyle = '#ffffff'; ctx.fill();
-          ctx.shadowColor = this.COLORS[i]; ctx.shadowBlur = 22; ctx.lineWidth = 7; ctx.strokeStyle = this.COLORS[i]; ctx.stroke();
-          ctx.fillStyle = 'rgba(160,205,245,0.85)';
-          ctx.beginPath(); ctx.arc(best.x - 10, best.y - 60, 10, 0, Math.PI*2); ctx.fill();
-          ctx.restore();
+          this.drawSnowball3D(best.x, best.y - 42, 36*pulse, i, ready ? 1 : 0.45);
         }
       }
       // waiting-for-second-player banner (one side still plays)
