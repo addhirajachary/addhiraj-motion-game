@@ -418,7 +418,8 @@ function drawSceneBg(c){
 }
 function drawVirtualBackground(){
   bgCtx.clearRect(0,0,W,H);
-  if(selectedBg === 'original' || playMode !== 'camera' || !cameraOn){ video.style.opacity=''; return; }
+  if(selectedBg === 'original'){ video.style.opacity=''; return; }
+  if(playMode !== 'camera' || !cameraOn){ drawSceneBg(bgCtx); return; }
   drawSceneBg(bgCtx);
   if(!latestMask || !video.videoWidth){ video.style.opacity='0.65'; return; }
   var personPixels = 0;
@@ -1945,7 +1946,7 @@ var snowGame = {
   },
   /* ---------- drawing ---------- */
   drawSceneBack: function(){
-    if(playMode === 'camera' && cameraOn && selectedBg !== 'original'){
+    if(selectedBg !== 'original'){
       // virtual background + person cutout already drawn behind game
     } else if(playMode === 'camera' && cameraOn){
       // live video is the background; only a light winter tint over it
@@ -1987,7 +1988,7 @@ var snowGame = {
   drawGround: function(){
     var gy = this.groundY();
     ctx.save();
-    ctx.fillStyle = playMode === 'camera' && cameraOn ? 'rgba(244,250,255,0.94)' : '#f4faff';
+    ctx.fillStyle = selectedBg !== 'original' ? 'rgba(244,250,255,0.55)' : '#f4faff';
     ctx.beginPath();
     ctx.moveTo(0, gy);
     ctx.quadraticCurveTo(W*0.25, gy-16, W*0.5, gy-4);
