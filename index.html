@@ -209,6 +209,12 @@
           <button class="mode-btn bg-btn" data-bg="space">🚀 Space</button>
           <button class="mode-btn bg-btn" data-bg="beach">🏖️ Beach</button>
         </div>
+        <div class="mode-row" aria-label="Select fruit size">
+          <button class="mode-btn fruit-size-btn" data-size="0.8">🍎 Fruit Small</button>
+          <button class="mode-btn fruit-size-btn" data-size="1">🍊 Fruit Medium</button>
+          <button class="mode-btn fruit-size-btn on" data-size="1.35">🍉 Fruit Large</button>
+          <button class="mode-btn fruit-size-btn" data-size="1.7">🍍 Fruit XL</button>
+        </div>
         <div class="status-line" id="hubStatus"></div>
         <div class="game-grid">
           <button class="game-card gc-fruit" data-game="fruit">
@@ -372,7 +378,7 @@ window.addEventListener('resize', resize);
 var state = 'hub'; // hub | calib | playing | paused | over
 var playMode = 'touch'; // touch | camera
 var selectedLevel = 1; // 1 slow, 2 medium, 3 fast; never auto-increases
-var selectedBg = 'snow'; var segmenter = null, segmenterLoading = false, latestMask = null, segmentBusy = false;
+var selectedBg = 'snow'; var fruitSizeScale = 1.35; var segmenter = null, segmenterLoading = false, latestMask = null, segmentBusy = false;
 var currentGame = null;
 var best = { fruit:0, keeper:0, runner:0, pose:0, snow:0 };
 var shake = 0;
@@ -1000,17 +1006,17 @@ var fruitGame = {
     var x = 40 + Math.random()*(W-80), vx = (Math.random()-.5)*160;
     var vy = -(H*(1.42 + Math.random()*0.38))*boost;
     if(Math.random() < 0.13){
-      this.items.push({ kind:'bomb', e:'💣', x:x, y:H+50, vx:vx, vy:vy, r:36, rot:0, vr:(Math.random()-.5)*3, dead:false });
+      this.items.push({ kind:'bomb', e:'💣', x:x, y:H+50, vx:vx, vy:vy, r:36*fruitSizeScale, rot:0, vr:(Math.random()-.5)*3, dead:false });
     } else {
       var f = FRUITS[Math.floor(Math.random()*FRUITS.length)];
-      this.items.push({ kind:'fruit', e:f.e, c:f.c, x:x, y:H+50, vx:vx, vy:vy, r:40, rot:0, vr:(Math.random()-.5)*3, dead:false });
+      this.items.push({ kind:'fruit', e:f.e, c:f.c, x:x, y:H+50, vx:vx, vy:vy, r:40*fruitSizeScale, rot:0, vr:(Math.random()-.5)*3, dead:false });
     }
   },
   spawnLetter: function(){
     if(this.wordIdx >= this.word.length) return;
     var boost = 0.75 + (this.level-1)*0.25;
     this.items.push({ kind:'letter', letter:this.word[this.wordIdx], x:50 + Math.random()*(W-100), y:H+50,
-      vx:(Math.random()-.5)*120, vy:-(H*(1.38 + Math.random()*0.3))*boost, r:38, rot:0, vr:(Math.random()-.5)*2, dead:false });
+      vx:(Math.random()-.5)*120, vy:-(H*(1.38 + Math.random()*0.3))*boost, r:38*fruitSizeScale, rot:0, vr:(Math.random()-.5)*2, dead:false });
   },
   sliceItem: function(it, player){ player = player || 0;
     it.dead = true;
@@ -1138,9 +1144,9 @@ var fruitGame = {
       var hf = this.halves[i];
       ctx.save(); ctx.translate(hf.x, hf.y); ctx.rotate(hf.rot);
       ctx.beginPath();
-      if(hf.clip === 0){ ctx.rect(-46,-46,46,92); } else { ctx.rect(0,-46,46,92); }
+      if(hf.clip === 0){ var hs=46*fruitSizeScale; ctx.rect(-hs,-hs,hs,hs*2); } else { var hs=46*fruitSizeScale; ctx.rect(0,-hs,hs,hs*2); }
       ctx.clip();
-      ctx.font = '80px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = (80*fruitSizeScale) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(hf.e, 0, 2);
       ctx.restore();
     }
@@ -2384,6 +2390,7 @@ el('camModeBtn').addEventListener('click', function(){
     }
   });
 });
+document.querySelectorAll('.fruit-size-btn').forEach(function(btn){ btn.addEventListener('click', function(){ fruitSizeScale = parseFloat(btn.getAttribute('data-size')); document.querySelectorAll('.fruit-size-btn').forEach(function(b){ b.classList.toggle('on', b===btn); }); SFX.click(); }); });
 document.querySelectorAll('.bg-btn').forEach(function(btn){ btn.addEventListener('click', function(){ selectedBg = btn.getAttribute('data-bg'); document.querySelectorAll('.bg-btn').forEach(function(b){ b.classList.toggle('on', b===btn); }); ensureSegmenter(); SFX.click(); }); });
 document.querySelectorAll('.level-btn').forEach(function(btn){ btn.addEventListener('click', function(){ selectedLevel = parseInt(btn.getAttribute('data-level'),10); document.querySelectorAll('.level-btn').forEach(function(b){ b.classList.toggle('on', b===btn); }); SFX.click(); }); });
 el('touchModeBtn').addEventListener('click', function(){
