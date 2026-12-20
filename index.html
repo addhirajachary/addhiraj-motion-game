@@ -10,6 +10,7 @@
      up to 2 people at once, so Bharat and Addhiraj throw independently. -->
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/body-segmentation@1.0.2/dist/body-segmentation.min.js" crossorigin="anonymous"></script>
 <style>
   :root{
     --ink:#1d1440; --panel:#ffffff; --panel-ink:#241a56;
@@ -60,7 +61,8 @@
   #stage.cam-full #cam{ opacity:.92; }
   #stage.cam-soft #cam{ opacity:.38; }
   #stage.cam-mid #cam{ opacity:.6; }
-  #gameCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #gameCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:2; }
+  #bgCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; }
   #modeBadge{ position:absolute; top:10px; left:10px; z-index:5; background:rgba(29,20,64,.72); color:#fff; font-weight:800; font-size:13px; padding:6px 12px; border-radius:99px; pointer-events:none; }
   #bigFlash{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
     font-size:min(10vw,76px); font-weight:900; color:#fff; text-align:center; white-space:pre-line;
@@ -173,6 +175,7 @@
   <!-- STAGE -->
   <div id="stage">
     <video id="cam" playsinline muted autoplay></video>
+    <canvas id="bgCanvas"></canvas>
     <canvas id="gameCanvas"></canvas>
     <div id="modeBadge">🎮 Game Hub</div>
     <div id="handDot">✋</div>
@@ -197,6 +200,13 @@
           <button class="mode-btn level-btn on" data-level="1">🐢 Level 1 Slow</button>
           <button class="mode-btn level-btn" data-level="2">🐇 Level 2 Medium</button>
           <button class="mode-btn level-btn" data-level="3">🚀 Level 3 Fast</button>
+        </div>
+        <div class="mode-row" aria-label="Select background">
+          <button class="mode-btn bg-btn" data-bg="original">🏠 Original</button>
+          <button class="mode-btn bg-btn on" data-bg="snow">❄️ Snow</button>
+          <button class="mode-btn bg-btn" data-bg="jungle">🌴 Jungle</button>
+          <button class="mode-btn bg-btn" data-bg="space">🚀 Space</button>
+          <button class="mode-btn bg-btn" data-bg="beach">🏖️ Beach</button>
         </div>
         <div class="status-line" id="hubStatus"></div>
         <div class="game-grid">
@@ -292,6 +302,7 @@
 /* ================= DOM ================= */
 function el(id){ return document.getElementById(id); }
 var stage = el('stage'), canvas = el('gameCanvas'), ctx = canvas.getContext('2d'), video = el('cam');
+var bgCanvas = el('bgCanvas'), bgCtx = bgCanvas.getContext('2d');
 var scoreVal = el('scoreVal'), midLabel = el('midLabel'), midVal = el('midVal'),
     extraLabel = el('extraLabel'), extraVal = el('extraVal'), timeVal = el('timeVal'),
     timerBar = el('timerBar'), wordCard = el('wordCard'), wordLettersEl = el('wordLetters'),
@@ -352,18 +363,61 @@ function resize(){
   var r = stage.getBoundingClientRect(), DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = r.width; H = r.height;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  bgCanvas.width = Math.round(W * DPR); bgCanvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 window.addEventListener('resize', resize);
 
 var state = 'hub'; // hub | calib | playing | paused | over
 var playMode = 'touch'; // touch | camera
 var selectedLevel = 1; // 1 slow, 2 medium, 3 fast; never auto-increases
+var selectedBg = 'snow'; var segmenter = null, segmenterLoading = false, latestMask = null, segmentBusy = false;
 var currentGame = null;
 var best = { fruit:0, keeper:0, runner:0, pose:0, snow:0 };
 var shake = 0;
 var particles = [], floaters = [];
 
+
+function ensureSegmenter(){
+  if(segmenter || segmenterLoading || !window.bodySegmentation) return;
+  segmenterLoading = true;
+  bodySegmentation.createSegmenter(bodySegmentation.SupportedModels.MediaPipeSelfieSegmentation, { runtime:'tfjs', modelType:'general' })
+    .then(function(seg){ segmenter = seg; segmenterLoading = false; })
+    .catch(function(){ segmenterLoading = false; });
+}
+function updateSegmentation(){
+  if(selectedBg === 'original' || playMode !== 'camera' || !cameraOn || !video.videoWidth) return;
+  ensureSegmenter();
+  if(!segmenter || segmentBusy) return;
+  segmentBusy = true;
+  segmenter.segmentPeople(video, { flipHorizontal:false }).then(function(segmentation){
+    return bodySegmentation.toBinaryMask(segmentation, {r:255,g:255,b:255,a:255}, {r:0,g:0,b:0,a:0}, false, 0.55);
+  }).then(function(mask){ latestMask = mask; segmentBusy = false; }).catch(function(){ segmentBusy = false; });
+}
+function drawSceneBg(c){
+  var themes = { snow:['#2e7fd9','#bfeaff','❄️  ⛄  🌲  ❄️  ⛄  🌲'], jungle:['#0b6b3a','#b7f0a8','🌴  🦜  🌿  🐒  🌴  🦋'], space:['#09052e','#4b2a9e','⭐  🪐  🚀  🌙  ⭐  ☄️'], beach:['#18a7e8','#ffe9a8','🏖️  🌊  🐚  🌴  ☀️  🦀'] };
+  var t = themes[selectedBg] || themes.snow;
+  var g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,t[0]); g.addColorStop(1,t[1]);
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+  c.save(); c.font = Math.max(42, W*0.055) + 'px serif'; c.textAlign='center'; c.globalAlpha=.9;
+  c.fillText(t[2], W/2, H*0.16); c.fillText(t[2], W/2, H*0.94); c.restore();
+}
+function drawVirtualBackground(){
+  bgCtx.clearRect(0,0,W,H);
+  if(selectedBg === 'original' || playMode !== 'camera' || !cameraOn){ video.style.opacity=''; return; }
+  drawSceneBg(bgCtx);
+  if(!latestMask || !video.videoWidth){ video.style.opacity=''; return; }
+  video.style.opacity = '0';
+  var person = document.createElement('canvas'); person.width = Math.max(2,Math.round(W)); person.height = Math.max(2,Math.round(H));
+  var pc = person.getContext('2d');
+  var scale = Math.max(W/video.videoWidth, H/video.videoHeight), dw = video.videoWidth*scale, dh = video.videoHeight*scale;
+  pc.save(); pc.translate(W,0); pc.scale(-1,1); pc.drawImage(video,(W-dw)/2,(H-dh)/2,dw,dh); pc.restore();
+  var maskCanvas = document.createElement('canvas'); maskCanvas.width = latestMask.width; maskCanvas.height = latestMask.height;
+  maskCanvas.getContext('2d').putImageData(latestMask,0,0);
+  pc.globalCompositeOperation = 'destination-in';
+  pc.save(); pc.translate(W,0); pc.scale(-1,1); pc.drawImage(maskCanvas,(W-dw)/2,(H-dh)/2,dw,dh); pc.restore();
+  bgCtx.drawImage(person,0,0,W,H);
+}
 function flash(text){
   bigFlash.textContent = text;
   bigFlash.classList.remove('show'); void bigFlash.offsetWidth; bigFlash.classList.add('show');
@@ -1868,7 +1922,9 @@ var snowGame = {
   },
   /* ---------- drawing ---------- */
   drawSceneBack: function(){
-    if(playMode === 'camera' && cameraOn){
+    if(playMode === 'camera' && cameraOn && selectedBg !== 'original'){
+      // virtual background + person cutout already drawn behind game
+    } else if(playMode === 'camera' && cameraOn){
       // live video is the background; only a light winter tint over it
       var grad = ctx.createLinearGradient(0,0,0,H);
       grad.addColorStop(0, 'rgba(70,130,220,0.20)');
@@ -2275,7 +2331,7 @@ function loop(ts){
   requestAnimationFrame(loop);
   var dt = Math.min(0.05, (ts - lastTs)/1000 || 0.016);
   lastTs = ts;
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(0, 0, W, H); updateSegmentation(); drawVirtualBackground();
   ctx.save();
   if(shake > 0){ ctx.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake); shake = Math.max(0, shake - dt*30); }
   if(state === 'hub'){ updateHubHover(dt); drawHubBg(); }
@@ -2320,6 +2376,7 @@ el('camModeBtn').addEventListener('click', function(){
     }
   });
 });
+document.querySelectorAll('.bg-btn').forEach(function(btn){ btn.addEventListener('click', function(){ selectedBg = btn.getAttribute('data-bg'); document.querySelectorAll('.bg-btn').forEach(function(b){ b.classList.toggle('on', b===btn); }); ensureSegmenter(); SFX.click(); }); });
 document.querySelectorAll('.level-btn').forEach(function(btn){ btn.addEventListener('click', function(){ selectedLevel = parseInt(btn.getAttribute('data-level'),10); document.querySelectorAll('.level-btn').forEach(function(b){ b.classList.toggle('on', b===btn); }); SFX.click(); }); });
 el('touchModeBtn').addEventListener('click', function(){
   playMode = 'touch';
