@@ -1607,7 +1607,7 @@ var snowGame = {
     var elev = Math.round(Math.atan2(-vy, Math.abs(vx)) * 180 / Math.PI);
     this.lastThrow[player] = { angle:elev, dir:vx >= 0 ? '↗' : '↖',
       label:this.speedLabel(speed), result:'', t:4 };
-    this.balls.push({ x:sx, y:sy, px:sx, py:sy, vx:vx, vy:vy, r:15, player:player, trail:[] });
+    this.balls.push({ x:sx, y:sy, px:sx, py:sy, vx:vx, vy:vy, r:34, player:player, trail:[] });
     SFX.throwSnow();
     return true;
   },
@@ -1712,7 +1712,7 @@ var snowGame = {
     SFX.splat(); SFX.giggle();
     splash(ball.x, ball.y, '#ffffff', 18);
     splash(ball.x, ball.y, '#bfe3ff', 12);
-    this.splats.push({ x:ball.x, y:ball.y, r:20 + Math.random()*10, life:1.1 });
+    this.splats.push({ x:ball.x, y:ball.y, r:42 + Math.random()*18, life:1.1 });
     floater(p.x, p.headY - 58*p.s, 'HIT! +' + pts + ' 🎯', '#aef2cd');
     floater(p.x, p.headY - 26*p.s, t.kind === 'snowman' ? 'Hee hee! My hat! ⛄' : 'Hee hee! ❄️', '#ffffff');
     this.hud();
@@ -1721,7 +1721,7 @@ var snowGame = {
     if(this.lastThrow[ball.player]){ this.lastThrow[ball.player].result = 'MISS'; }
     SFX.splat();
     splash(ball.x, Math.min(ball.y, this.groundY()), '#ffffff', 12);
-    this.splats.push({ x:ball.x, y:Math.min(ball.y, this.groundY()+8), r:16 + Math.random()*8, life:1.0 });
+    this.splats.push({ x:ball.x, y:Math.min(ball.y, this.groundY()+8), r:36 + Math.random()*14, life:1.0 });
     floater(Math.max(60, Math.min(W-60, ball.x)), Math.max(50, Math.min(ball.y, this.groundY()) - 34),
       why || 'MISS ❄️', '#ffd9e2');
   },
@@ -2132,14 +2132,14 @@ var snowGame = {
       for(var k=0;k<b.trail.length;k++){
         ctx.globalAlpha = 0.12 + 0.5*(k/b.trail.length);
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(b.trail[k].x, b.trail[k].y, 4 + 6*(k/b.trail.length), 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(b.trail[k].x, b.trail[k].y, 8 + 18*(k/b.trail.length), 0, Math.PI*2); ctx.fill();
       }
       ctx.globalAlpha = 1;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
       ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = this.COLORS[b.player]; ctx.stroke();
+      ctx.shadowColor = this.COLORS[b.player]; ctx.shadowBlur = 22; ctx.lineWidth = 7; ctx.strokeStyle = this.COLORS[b.player]; ctx.stroke();
       ctx.fillStyle = 'rgba(160,205,245,0.8)';
-      ctx.beginPath(); ctx.arc(b.x - 4, b.y - 5, 4.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(b.x - 10, b.y - 12, 10, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
     drawParticles();
@@ -2177,11 +2177,11 @@ var snowGame = {
           var pulse = swinging ? 1.35 : 1 + Math.sin(this.elapsed*5)*0.08;
           ctx.save();
           ctx.globalAlpha = ready ? 1 : 0.45;
-          ctx.beginPath(); ctx.arc(best.x, best.y - 30, 15*pulse, 0, Math.PI*2);
+          ctx.beginPath(); ctx.arc(best.x, best.y - 48, 34*pulse, 0, Math.PI*2);
           ctx.fillStyle = '#ffffff'; ctx.fill();
-          ctx.lineWidth = 3.5; ctx.strokeStyle = this.COLORS[i]; ctx.stroke();
+          ctx.shadowColor = this.COLORS[i]; ctx.shadowBlur = 22; ctx.lineWidth = 7; ctx.strokeStyle = this.COLORS[i]; ctx.stroke();
           ctx.fillStyle = 'rgba(160,205,245,0.85)';
-          ctx.beginPath(); ctx.arc(best.x - 4, best.y - 35, 4.5, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(best.x - 10, best.y - 60, 10, 0, Math.PI*2); ctx.fill();
           ctx.restore();
         }
       }
