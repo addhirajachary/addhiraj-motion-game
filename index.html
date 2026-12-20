@@ -192,7 +192,7 @@
     <div class="overlay" id="hubOverlay">
       <div class="panel wide">
         <h1>🎮 Addhiraj's Motion Games 🎮</h1>
-        <p class="sub">Pick a game! Camera on: move ✋ hand like mouse, hold on a button 1 second to tap it — or click.</p>
+        <p class="sub">Pick a game! Camera on: move ✋ hand like mouse, hold 1 second OR quick flick hand down to tap it — or click.</p>
         <div class="mode-row">
           <button class="mode-btn" id="camModeBtn">📷 Turn Camera On</button>
           <button class="mode-btn on" id="touchModeBtn">🖱️ Mouse / Touch / Keys</button>
@@ -916,13 +916,13 @@ function captureBaseline(){
 }
 
 /* hub hand-hover selection */
-var hoverCard = null, hoverTime = 0;
+var hoverCard = null, hoverTime = 0, lastHandY = null, lastHandT = 0, currentPointerHand = null;
 var gameCards = Array.prototype.slice.call(document.querySelectorAll('.game-card'));
 function updateHubHover(dt){
   var active = null;
   if(playMode === 'camera' && cameraOn){
     var hand = hands[1].seen ? hands[1] : (hands[0].seen ? hands[0] : null);
-    if(hand){
+    if(hand){ currentPointerHand = hand;
       handDot.style.display = 'flex';
       handDot.style.left = hand.x + 'px'; handDot.style.top = hand.y + 'px';
       var sr = stage.getBoundingClientRect();
@@ -940,6 +940,10 @@ function updateHubHover(dt){
     hoverTime += dt;
     var dwellEl = hoverCard.querySelector('.dwell');
     if(dwellEl) dwellEl.style.width = Math.min(100, hoverTime / 0.9 * 100) + '%';
+    var nowMs = performance.now();
+    var handVy = (lastHandY !== null && nowMs > lastHandT) ? (currentPointerHand.y - lastHandY) / ((nowMs-lastHandT)/1000) : 0;
+    lastHandY = currentPointerHand.y; lastHandT = nowMs;
+    if(hoverTime > 0.18 && handVy > 520){ hoverTime = 0.9; } // quick downward flick = tap/click
     handDot.textContent = hoverTime > 0.15 ? '👆' : '✋';
     handDot.style.boxShadow = '0 0 0 ' + Math.round(hoverTime/0.9*10) + 'px rgba(255,207,63,.85)';
     if(hoverTime >= 0.9){
