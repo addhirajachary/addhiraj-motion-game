@@ -696,7 +696,7 @@ function startCamera(){
         trackerType:poseDetection.TrackerType.BoundingBox,
         enableSmoothing:true,
         minPoseScore:0.15,
-        multiPoseMaxDimension:512
+        multiPoseMaxDimension:320
       });
     })
     .then(function(det){
@@ -988,7 +988,7 @@ var fruitGame = {
   start: function(){
     this.score = 0; this.scores = [0,0]; this.lives = 3; this.combo = 1; this.bestCombo = 1; this.comboTimer = 0;
     this.sliced = 0; this.words = 0; this.timeLeft = 90; this.elapsed = 0; this.level = 1;
-    this.level = selectedLevel; this.items = []; this.halves = []; this.spawnTimer = .4; this.letterTimer = 3;
+    this.level = 2; this.items = []; this.halves = []; this.spawnTimer = .4; this.letterTimer = 3;
     this.pickWord();
     setCamClass(playMode === 'camera' ? 'cam-full' : null);
     modeBadge.textContent = playMode === 'camera' ? '📷 TWO PLAYERS — Bharat LEFT, Addhiraj RIGHT — swipe hands FAST!' : '🖱️ Swipe fast with mouse / finger!';
@@ -1013,7 +1013,7 @@ var fruitGame = {
       Math.max(0, Math.ceil(this.timeLeft)) + 's', this.timeLeft / 90);
   },
   spawnItem: function(){
-    var boost = 0.72 + (this.level-1)*0.28;
+    var boost = 1;
     var x = 40 + Math.random()*(W-80), vx = (Math.random()-.5)*160;
     var vy = -(H*(1.42 + Math.random()*0.38))*boost;
     if(Math.random() < 0.13){
@@ -1025,7 +1025,7 @@ var fruitGame = {
   },
   spawnLetter: function(){
     if(this.wordIdx >= this.word.length) return;
-    var boost = 0.75 + (this.level-1)*0.25;
+    var boost = 1;
     this.items.push({ kind:'letter', letter:this.word[this.wordIdx], x:50 + Math.random()*(W-100), y:H+50,
       vx:(Math.random()-.5)*120, vy:-(H*(1.38 + Math.random()*0.3))*boost, r:38*fruitSizeScale, rot:0, vr:(Math.random()-.5)*2, dead:false });
   },
@@ -1069,11 +1069,11 @@ var fruitGame = {
   },
   update: function(dt){
     this.elapsed += dt; this.timeLeft -= dt;
-    this.level = selectedLevel; // selected level stays fixed, no automatic speed-up
+    this.level = 2; // Fruit Slicer original speed, level control removed
     if(this.timeLeft <= 0){ this.timeLeft = 90; flash('More time! Keep playing! ⏰'); }
     if(this.comboTimer > 0){ this.comboTimer -= dt; if(this.comboTimer <= 0){ this.combo = 1; } }
     this.spawnTimer -= dt;
-    var interval = [1.45,1.0,0.65][this.level-1];
+    var interval = 1.0;
     if(this.spawnTimer <= 0){ this.spawnItem(); if(Math.random() < .3 + this.level*.06){ this.spawnItem(); } this.spawnTimer = interval*(0.7 + Math.random()*0.6); }
     this.letterTimer -= dt;
     if(this.letterTimer <= 0){
