@@ -397,8 +397,8 @@ function updateSegmentation(){
   ensureSegmenter();
   if(!segmenter || segmentBusy) return;
   segmentBusy = true;
-  segmenter.segmentPeople(video, { flipHorizontal:false }).then(function(segmentation){
-    return bodySegmentation.toBinaryMask(segmentation, {r:255,g:255,b:255,a:255}, {r:0,g:0,b:0,a:0}, false, 0.55);
+  segmenter.segmentPeople(video, { flipHorizontal:false, multiSegmentation:false, segmentBodyParts:false }).then(function(segmentation){
+    return bodySegmentation.toBinaryMask(segmentation, {r:255,g:255,b:255,a:255}, {r:0,g:0,b:0,a:0}, false, 0.35);
   }).then(function(mask){ latestMask = mask; segmentBusy = false; }).catch(function(){ segmentBusy = false; });
 }
 var BG_IMAGES = {}; ['snow','jungle','space','beach'].forEach(function(k){ BG_IMAGES[k]=new Image(); });
@@ -420,7 +420,10 @@ function drawVirtualBackground(){
   bgCtx.clearRect(0,0,W,H);
   if(selectedBg === 'original' || playMode !== 'camera' || !cameraOn){ video.style.opacity=''; return; }
   drawSceneBg(bgCtx);
-  if(!latestMask || !video.videoWidth){ video.style.opacity=''; return; }
+  if(!latestMask || !video.videoWidth){ video.style.opacity='0.65'; return; }
+  var personPixels = 0;
+  for(var mi=3; mi<latestMask.data.length; mi+=160){ if(latestMask.data[mi] > 20) personPixels++; }
+  if(personPixels < 20){ video.style.opacity='0.65'; return; }
   video.style.opacity = '0';
   var person = document.createElement('canvas'); person.width = Math.max(2,Math.round(W)); person.height = Math.max(2,Math.round(H));
   var pc = person.getContext('2d');
