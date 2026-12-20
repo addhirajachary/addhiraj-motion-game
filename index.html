@@ -1022,7 +1022,7 @@ var fruitGame = {
           var hand = players[pl].wrists[h];
           if(players[pl].seen && hand.seen){
             var dx = hand.x-hand.px, dy = hand.y-hand.py, dist = Math.sqrt(dx*dx+dy*dy);
-            hand.trail.push({ x:hand.x, y:hand.y, life:.16 });
+            if(dist > 5){ hand.trail.push({ x:hand.x, y:hand.y, life:.13 }); if(hand.trail.length > 14) hand.trail.shift(); }
             this.trySlice(hand.px, hand.py, hand.x, hand.y, dt > 0 ? dist/dt : 0, pl);
             if(state !== 'playing'){ return; }
           }
@@ -1033,7 +1033,7 @@ var fruitGame = {
     if(pointer.x > -50){
       var pdx = pointer.x-pointer.px, pdy = pointer.y-pointer.py, pd = Math.sqrt(pdx*pdx+pdy*pdy);
       if(pd > 1){
-        pointer.trail.push({ x:pointer.x, y:pointer.y, life:.16 });
+        pointer.trail.push({ x:pointer.x, y:pointer.y, life:.13 }); if(pointer.trail.length > 14) pointer.trail.shift();
         this.trySlice(pointer.px, pointer.py, pointer.x, pointer.y, dt > 0 ? pd/dt : 0, pointer.x < W/2 ? 0 : 1);
         if(state !== 'playing'){ return; }
       }
@@ -2285,7 +2285,7 @@ function loop(ts){
     if(state === 'playing'){ currentGame.draw(); }
     updateParticles(dt);
     // trail aging
-    [hands[0], hands[1]].forEach(function(h){
+    [hands[0], hands[1], players[0].wrists[0], players[0].wrists[1], players[1].wrists[0], players[1].wrists[1]].forEach(function(h){
       for(var i=h.trail.length-1; i>=0; i--){ h.trail[i].life -= dt; if(h.trail[i].life <= 0){ h.trail.splice(i,1); } }
     });
     for(var p=pointer.trail.length-1; p>=0; p--){ pointer.trail[p].life -= dt; if(pointer.trail[p].life <= 0){ pointer.trail.splice(p,1); } }
