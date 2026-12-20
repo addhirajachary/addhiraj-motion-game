@@ -971,7 +971,7 @@ var fruitGame = {
       SFX.bomb(); shake = 14; this.lives--; this.combo = 1; this.comboTimer = 0;
       floater(it.x, it.y, '💥 OUCH!', '#ff6b81');
       splash(it.x, it.y, '#555', 20);
-      if(this.lives <= 0){ this.hud(); endGame(this); return; }
+      if(this.lives <= 0){ this.lives = 3; flash('More lives! Keep playing! ❤️'); }
     }
     this.hud();
   },
@@ -986,7 +986,7 @@ var fruitGame = {
     this.elapsed += dt; this.timeLeft -= dt;
     var nl = Math.min(4, 1 + Math.floor(this.elapsed/30));
     if(nl !== this.level){ this.level = nl; flash('LEVEL ' + nl + ' — FASTER! 🚀'); SFX.level(); }
-    if(this.timeLeft <= 0){ this.timeLeft = 0; this.hud(); endGame(this); return; }
+    if(this.timeLeft <= 0){ this.timeLeft = 90; flash('More time! Keep playing! ⏰'); }
     if(this.comboTimer > 0){ this.comboTimer -= dt; if(this.comboTimer <= 0){ this.combo = 1; } }
     this.spawnTimer -= dt;
     var interval = Math.max(.45, 1.05 - (this.level-1)*.18);
@@ -1125,7 +1125,7 @@ var keeperGame = {
   },
   update: function(dt){
     this.elapsed += dt; this.timeLeft -= dt;
-    if(this.timeLeft <= 0){ this.timeLeft = 0; this.hud(); endGame(this); return; }
+    if(this.timeLeft <= 0){ this.timeLeft = 75; this.warned = false; flash('More time! Keep playing! ⏰'); }
     this.spawnTimer -= dt;
     if(this.spawnTimer <= 0){
       this.spawnBall();
@@ -1153,7 +1153,7 @@ var keeperGame = {
           SFX.concede(); shake = 10;
           floater(b.tx, b.ty - 20, 'GOAL! 😮', '#ffb3c0');
           splash(b.tx, b.ty, '#e8324a', 16);
-          if(this.lives <= 0){ this.balls.splice(i,1); this.hud(); endGame(this); return; }
+          if(this.lives <= 0){ this.lives = 3; flash('More lives! Keep playing! ❤️'); }
         }
         this.balls.splice(i,1);
       }
@@ -1297,7 +1297,7 @@ var runnerGame = {
           floater(charX, gy - 150, 'OUCH! 💥', '#ff6b81');
           splash(charX, gy - 60, '#e8324a', 14);
           this.obstacles.splice(i,1);
-          if(this.lives <= 0){ this.hud(); endGame(this); return; }
+          if(this.lives <= 0){ this.lives = 3; flash('More lives! Keep running! ❤️'); }
           continue;
         }
       }
@@ -1408,7 +1408,7 @@ var poseGame = {
     this.hud();
   },
   nextPose: function(){
-    if(this.round >= this.totalRounds){ endGame(this); return; }
+    if(this.round >= this.totalRounds){ this.round = 0; this.picked = []; flash('More poses! Keep dancing! 🕺'); }
     var idx;
     do { idx = Math.floor(Math.random()*POSES.length); } while(this.picked.indexOf(idx) >= 0 && this.picked.length < POSES.length);
     this.picked.push(idx);
@@ -1728,7 +1728,7 @@ var snowGame = {
   update: function(dt){
     this.elapsed += dt; this.timeLeft -= dt;
     if(this.timeLeft <= 10 && !this.warned){ this.warned = true; flash('10 seconds! ⏰'); SFX.level(); }
-    if(this.timeLeft <= 0){ this.timeLeft = 0; this.hud(); endGame(this); return; }
+    if(this.timeLeft <= 0){ this.timeLeft = 75; this.warned = false; flash('More time! Keep playing! ⏰'); }
     var i, t;
     for(i=0;i<2;i++){
       if(this.cooldown[i] > 0){ this.cooldown[i] -= dt; }
