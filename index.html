@@ -193,6 +193,11 @@
           <button class="mode-btn" id="camModeBtn">📷 Turn Camera On</button>
           <button class="mode-btn on" id="touchModeBtn">🖱️ Mouse / Touch / Keys</button>
         </div>
+        <div class="mode-row" aria-label="Select level">
+          <button class="mode-btn level-btn on" data-level="1">🐢 Level 1 Slow</button>
+          <button class="mode-btn level-btn" data-level="2">🐇 Level 2 Medium</button>
+          <button class="mode-btn level-btn" data-level="3">🚀 Level 3 Fast</button>
+        </div>
         <div class="status-line" id="hubStatus"></div>
         <div class="game-grid">
           <button class="game-card gc-fruit" data-game="fruit">
@@ -353,6 +358,7 @@ window.addEventListener('resize', resize);
 
 var state = 'hub'; // hub | calib | playing | paused | over
 var playMode = 'touch'; // touch | camera
+var selectedLevel = 1; // 1 slow, 2 medium, 3 fast; never auto-increases
 var currentGame = null;
 var best = { fruit:0, keeper:0, runner:0, pose:0, snow:0 };
 var shake = 0;
@@ -904,7 +910,7 @@ var fruitGame = {
   start: function(){
     this.score = 0; this.scores = [0,0]; this.lives = 3; this.combo = 1; this.bestCombo = 1; this.comboTimer = 0;
     this.sliced = 0; this.words = 0; this.timeLeft = 90; this.elapsed = 0; this.level = 1;
-    this.items = []; this.halves = []; this.spawnTimer = .4; this.letterTimer = 3;
+    this.level = selectedLevel; this.items = []; this.halves = []; this.spawnTimer = .4; this.letterTimer = 3;
     this.pickWord();
     setCamClass(playMode === 'camera' ? 'cam-full' : null);
     modeBadge.textContent = playMode === 'camera' ? '📷 TWO PLAYERS — Bharat LEFT, Addhiraj RIGHT — swipe hands FAST!' : '🖱️ Swipe fast with mouse / finger!';
@@ -929,7 +935,7 @@ var fruitGame = {
       Math.max(0, Math.ceil(this.timeLeft)) + 's', this.timeLeft / 90);
   },
   spawnItem: function(){
-    var boost = 1 + (this.level-1)*0.22;
+    var boost = 0.72 + (this.level-1)*0.28;
     var x = 40 + Math.random()*(W-80), vx = (Math.random()-.5)*160;
     var vy = -(H*(1.42 + Math.random()*0.38))*boost;
     if(Math.random() < 0.13){
@@ -941,7 +947,7 @@ var fruitGame = {
   },
   spawnLetter: function(){
     if(this.wordIdx >= this.word.length) return;
-    var boost = 1 + (this.level-1)*0.18;
+    var boost = 0.75 + (this.level-1)*0.25;
     this.items.push({ kind:'letter', letter:this.word[this.wordIdx], x:50 + Math.random()*(W-100), y:H+50,
       vx:(Math.random()-.5)*120, vy:-(H*(1.38 + Math.random()*0.3))*boost, r:38, rot:0, vr:(Math.random()-.5)*2, dead:false });
   },
@@ -985,12 +991,11 @@ var fruitGame = {
   },
   update: function(dt){
     this.elapsed += dt; this.timeLeft -= dt;
-    var nl = Math.min(4, 1 + Math.floor(this.elapsed/30));
-    if(nl !== this.level){ this.level = nl; flash('LEVEL ' + nl + ' — FASTER! 🚀'); SFX.level(); }
+    this.level = selectedLevel; // selected level stays fixed, no automatic speed-up
     if(this.timeLeft <= 0){ this.timeLeft = 90; flash('More time! Keep playing! ⏰'); }
     if(this.comboTimer > 0){ this.comboTimer -= dt; if(this.comboTimer <= 0){ this.combo = 1; } }
     this.spawnTimer -= dt;
-    var interval = Math.max(.45, 1.05 - (this.level-1)*.18);
+    var interval = [1.45,1.0,0.65][this.level-1];
     if(this.spawnTimer <= 0){ this.spawnItem(); if(Math.random() < .3 + this.level*.06){ this.spawnItem(); } this.spawnTimer = interval*(0.7 + Math.random()*0.6); }
     this.letterTimer -= dt;
     if(this.letterTimer <= 0){
@@ -1114,7 +1119,7 @@ var keeperGame = {
     var g = this.goalRect();
     var tx = g.x + 30 + Math.random()*(g.w - 60);
     var ty = g.y + 30 + Math.random()*(g.h - 60);
-    var speed = 1.15 - Math.min(0.45, this.elapsed * 0.006); // seconds to arrive, shrinks over time
+    var speed = [1.55,1.15,0.82][selectedLevel-1]; // fixed selected level
     this.balls.push({ sx:W/2 + (Math.random()-.5)*60, sy:H*0.52, tx:tx, ty:ty, t:0, dur:Math.max(0.62, speed), done:false });
   },
   gloves: function(){
@@ -1133,7 +1138,7 @@ var keeperGame = {
     if(this.spawnTimer <= 0){
       this.spawnBall();
       if(this.elapsed > 30 && Math.random() < .35){ this.spawnBall(); }
-      this.spawnTimer = Math.max(.75, 1.5 - this.elapsed * 0.008) * (0.8 + Math.random()*0.5);
+      this.spawnTimer = [2.0,1.45,1.0][selectedLevel-1] * (0.8 + Math.random()*0.5);
     }
     var gloves = this.gloves();
     for(var i=this.balls.length-1; i>=0; i--){
@@ -1230,7 +1235,7 @@ var runnerGame = {
   elapsed:0, jumpCooldown:0, invuln:0, runPhase:0,
   start: function(){
     this.dist = 0; this.lives = 3; this.elapsed = 0;
-    this.speed = W * 0.42; this.charY = 0; this.vy = 0; this.ducking = 0;
+    this.speed = W * [0.28,0.42,0.58][selectedLevel-1]; this.charY = 0; this.vy = 0; this.ducking = 0;
     this.obstacles = []; this.spawnTimer = 1.2; this.jumpCooldown = 0; this.invuln = 0;
     setCamClass(playMode === 'camera' ? 'cam-soft' : null);
     modeBadge.textContent = playMode === 'camera' ? '📷 Camera — really JUMP and DUCK!' : '⌨️ ↑ / Space = jump • ↓ = duck';
@@ -1252,7 +1257,7 @@ var runnerGame = {
   update: function(dt){
     this.elapsed += dt;
     this.dist += (this.speed * dt) / 14;
-    this.speed = W * 0.42 + this.elapsed * 3.2;
+    this.speed = W * [0.28,0.42,0.58][selectedLevel-1]; // fixed selected level
     this.runPhase += dt * (6 + this.elapsed * 0.08);
     if(this.jumpCooldown > 0){ this.jumpCooldown -= dt; }
     if(this.invuln > 0){ this.invuln -= dt; }
@@ -1416,7 +1421,7 @@ var poseGame = {
     do { idx = Math.floor(Math.random()*POSES.length); } while(this.picked.indexOf(idx) >= 0 && this.picked.length < POSES.length);
     this.picked.push(idx);
     this.current = POSES[idx];
-    this.poseTime = 7; this.hold = 0; this.between = 0;
+    this.poseTime = [11,8,6][selectedLevel-1]; this.hold = 0; this.between = 0;
     this.round++;
     this.buildButtons();
   },
@@ -1776,7 +1781,7 @@ var snowGame = {
       if(t.hitTimer > 0){ t.hitTimer -= dt; }
       if(t.hatOff > 0){ t.hatOff -= dt; }
       t.timer -= dt;
-      var speedUp = Math.min(0.45, this.elapsed * 0.006);
+      var speedUp = [0,0.2,0.42][selectedLevel-1]; // fixed selected level
       if(t.timer <= 0){
         if(t.upGoal === 1){ t.upGoal = 0; t.timer = 0.7 + Math.random()*1.1; }
         else {
@@ -2315,6 +2320,7 @@ el('camModeBtn').addEventListener('click', function(){
     }
   });
 });
+document.querySelectorAll('.level-btn').forEach(function(btn){ btn.addEventListener('click', function(){ selectedLevel = parseInt(btn.getAttribute('data-level'),10); document.querySelectorAll('.level-btn').forEach(function(b){ b.classList.toggle('on', b===btn); }); SFX.click(); }); });
 el('touchModeBtn').addEventListener('click', function(){
   playMode = 'touch';
   el('touchModeBtn').classList.add('on'); el('camModeBtn').classList.remove('on');
